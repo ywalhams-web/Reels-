@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reels Auto">
+<title>Walhams Reels Auto</title>
+<style>
+:root{--bg:#0d0d10;--card:#17171c;--line:#2a2a33;--tx:#f2f2f5;--mut:#9a9aa8;--ac:#ffb020;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h1 span{color:var(--ac)}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:0 0 10px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;background:var(--ac);color:#1a1200;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.sec{background:#26262f;color:var(--tx)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+label.ctl{display:block;margin:10px 0}label.ctl b{float:right;color:var(--ac);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ac);height:32px}
+select{font:inherit;background:#26262f;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0;min-height:36px}
+.chk input{width:22px;height:22px;accent-color:var(--ac)}
+#file{display:none}
+.stage{display:flex;justify-content:center;background:#000;border-radius:12px;padding:8px}
+canvas{max-width:100%;max-height:62vh;border-radius:8px;background:#050505}
+#st{min-height:24px;color:var(--ac);font-size:14px;margin:10px 0 0}
+.note{color:var(--mut);font-size:13px}
+video#res{width:100%;max-height:62vh;border-radius:10px;background:#000}
+.hide{display:none}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:13px;font-weight:600;color:#111}
+</style>
+</head>
+<body>
+<main>
+<h1>Walhams <span>Reels Auto</span></h1>
+<p class="sub">Sube un clip hablando a cámara: transcribe, entiende de qué habla, corta, subtitula con colores y exporta.</p>
+
+<div class="card">
+<h2>1 · Tu clip</h2>
+<label class="btn" for="file" style="width:100%">Elegir vídeo del iPad</label>
+<input id="file" type="file" accept="video/*">
+<p id="info" class="note" style="margin:10px 0 0">Ningún vídeo elegido.</p>
+</div>
+
+<div class="card">
+<h2>2 · Ajustes</h2>
+<label class="ctl">Idioma del vídeo
+<select id="lang"><option value="spanish">Español</option><option value="english">Inglés</option><option value="auto">Detectar solo</option></select></label>
+<label class="ctl">Sensibilidad al silencio <b id="vThr">-38 dB</b><input id="thr" type="range" min="-55" max="-20" step="1" value="-38"></label>
+<label class="ctl">Silencio mínimo a cortar <b id="vMin">0,35 s</b><input id="min" type="range" min="0.2" max="1" step="0.05" value="0.35"></label>
+<div class="chk"><input id="csub" type="checkbox" checked><label for="csub">Subtítulos animados con colores por tema</label></div>
+<div class="chk"><input id="cner" type="checkbox" checked><label for="cner">Reconocer ciudades, países y nombres (descarga un modelo extra)</label></div>
+<div class="chk"><input id="chook" type="checkbox" checked><label for="chook">Poner la frase más fuerte como gancho al inicio</label></div>
+<div class="chk"><input id="c916" type="checkbox" checked><label for="c916">Reencuadrar a 9:16 (1080×1920)</label></div>
+<div class="chk"><input id="czoom" type="checkbox" checked><label for="czoom">Zoom automático en frases clave</label></div>
+<div class="chk"><input id="cwarm" type="checkbox" checked><label for="cwarm">Tinte cálido suave</label></div>
+<button id="go" style="width:100%;margin-top:6px" disabled>Analizar y editar solo</button>
+<p class="note">La primera vez descarga los modelos (cientos de MB, solo con Wi‑Fi). Después quedan guardados en el iPad.</p>
+</div>
+
+<div id="ctxCard" class="card hide"><h2>Lo que entendió del vídeo</h2><div id="ctx"></div></div>
+
+<div class="card">
+<h2>3 · Resultado</h2>
+<div class="stage"><canvas id="cv" width="540" height="960"></canvas></div>
+<div class="row" style="margin-top:10px">
+<button id="prev" class="sec" disabled>Vista previa</button>
+<button id="exp" disabled>Exportar</button>
+<button id="stop" class="sec hide">Detener</button>
+</div>
+<p id="st" role="status" aria-live="polite"></p>
+<p class="note">La exportación se graba en tiempo real. Mantén la pantalla encendida y esta pestaña abierta.</p>
+</div>
+
+<div id="done" class="card hide">
+<h2>Listo</h2>
+<video id="res" controls playsinline></video>
+<div class="row" style="margin-top:10px">
+<button id="save">Guardar vídeo</button>
+<button id="saveSrt" class="sec">captions.srt</button>
+<button id="saveTxt" class="sec">guion_cortado.txt</button>
+</div>
+</div>
+</main>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js';
+let T,asr,ner,file,video,segs=[],words=[],groups=[],zev=[],hookTxt=null,dur=0,abort=false,busy=false,actx,gain,spk,dest,srcFor,blob,fname,W=540,H=960;
+let ent={LOC:new Set(),PER:new Set(),ORG:new Set()};
+const cv=$('cv'),ctx=cv.getContext('2d');
+const fmt=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+const say=m=>{$('st').textContent=m};
+const total=()=>segs.reduce((a,s)=>a+s.e-s.s,0);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+
+/* ---------- Categorías (orden = prioridad) ---------- */
+const CATS=[
+ {k:'app',n:'Apps y marcas',c:'#7c3aed',box:1,w:'manychat capcut instagram tiktok youtube whatsapp chatgpt claude canva facebook telegram google netflix spotify'},
+ {k:'money',n:'Dinero y números',c:'#FFD400',w:'dinero dolares dolar euros euro pesos ventas venta vistas seguidores millones millon mil cobrar ingresos ganancias precio caro barato clientes marcas ganar'},
+ {k:'neg',n:'Problemas',c:'#FF3B30',w:'problema problemas error errores nunca miedo perder perdi dificil mal peor fracaso falso culpa cuidado'},
+ {k:'pos',n:'Soluciones',c:'#00E676',w:'gratis solucion facil mejor funciona resultado resultados exito logro logre'},
+ {k:'arte',n:'Arte',c:'#FF4FD8',w:'arte artista artistas mural murales cuadro cuadros pintura pinturas pintor pintora lienzo galeria galerias grafiti graffiti exposicion escultura obra obras museo ilustracion dibujo pincel'},
+ {k:'lugar',n:'Lugares',c:'#00B8FF',w:'miami panama espana madrid barcelona sevilla valencia mexico colombia argentina chile peru bogota medellin cali lima quito caracas habana cuba venezuela ecuador uruguay paraguay bolivia brasil york angeles aires francia paris italia roma londres alemania berlin portugal lisboa europa america latinoamerica caribe florida california texas dominicana rico ciudad pais playa barrio calle'},
+ {k:'persona',n:'Nombres',c:'#FF9F1C',w:''},
+ {k:'emo',n:'Palabras fuertes',c:'#B388FF',w:'increible secreto brutal impresionante clave importante locura loco tremendo espectacular'}
+];
+const C={};CATS.forEach(c=>{C[c.k]=c;c.set=new Set(c.w.split(' ').filter(Boolean))});
+function catOf(w){
+ if(/\d/.test(w.n))return C.money;
+ for(const c of CATS)if(c.set.has(w.n))return c;
+ if(w.n.length>2){if(ent.LOC.has(w.n))return C.lugar;if(ent.PER.has(w.n))return C.persona;if(ent.ORG.has(w.n))return C.app}
+ return null;
+}
+const FILL=new Set('eh ehh em emm mm mmm um umm uh ehm hm hmm'.split(' '));
+const STOP=new Set('que de la el en y a los las un una es por con para se lo como mas pero sus le ya o este si porque esta entre cuando muy sin sobre tambien me hasta hay donde quien desde todo nos durante todos uno les ni contra otros ese eso ante ellos e esto mi antes algunos que unos yo otro otras otra el tanto esa estos mucho quienes nada muchos cual poco ella estar estas algunas algo nosotros tu te ti tengo tiene hacer vamos voy son era fue ser soy estoy esta estan puedo puede asi aqui ahi video entonces pues bueno ahora solo vez cosa cosas'.split(' '));
+
+/* ---------- Modelos ---------- */
+const lib=async()=>T||(T=await import(LIB));
+const pc=p=>{if(p.status==='progress')say('Descargando modelo… '+Math.round(p.progress)+'% (solo la primera vez)')};
+async function getASR(){
+ if(asr)return asr;
+ const {pipeline}=await lib();const m='onnx-community/whisper-base_timestamped';
+ try{if(!navigator.gpu)throw 0;asr=await pipeline('automatic-speech-recognition',m,{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'},progress_callback:pc})}
+ catch(e){asr=await pipeline('automatic-speech-recognition',m,{device:'wasm',dtype:'q8',progress_callback:pc})}
+ return asr;
+}
+async function getNER(){
+ if(ner)return ner;const {pipeline}=await lib();
+ ner=await pipeline('token-classification','Xenova/bert-base-multilingual-cased-ner-hrl',{progress_callback:pc});return ner;
+}
+
+/* ---------- UI básica ---------- */
+$('thr').oninput=e=>$('vThr').textContent=e.target.value+' dB';
+$('min').oninput=e=>$('vMin').textContent=Number(e.target.value).toFixed(2).replace('.',',').replace(/0$/,'')+' s';
+function setSize(){
+ const vw=video.videoWidth,vh=video.videoHeight;
+ if($('c916').checked){W=1080;H=1920}else{const k=Math.min(1,1920/Math.max(vw,vh));W=Math.round(vw*k);H=Math.round(vh*k)}
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+}
+function ui(running){
+ busy=running;$('stop').classList.toggle('hide',!running||!segs.length);
+ $('go').disabled=running||!file;$('prev').disabled=$('exp').disabled=running||!segs.length;
+}
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ file=f;segs=[];words=[];groups=[];
+ if(video){URL.revokeObjectURL(video.src);video.remove()}
+ video=document.createElement('video');video.playsInline=true;video.preload='auto';
+ video.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+ video.src=URL.createObjectURL(f);document.body.appendChild(video);
+ $('done').classList.add('hide');$('ctxCard').classList.add('hide');
+ say('Cargando vídeo…');
+ video.onloadedmetadata=()=>{dur=video.duration;$('info').textContent=f.name+' · '+fmt(dur);ui(false);say('Listo para analizar.');try{setSize();video.currentTime=0.1;video.addEventListener('seeked',()=>{try{draw(0,0)}catch(e){}},{once:true})}catch(e){}};
+ video.onerror=()=>say('Este formato de vídeo no se puede leer en el navegador.');
+};
+
+/* ---------- Análisis ---------- */
+function energySegs(ab){
+ const thr=+$('thr').value,minF=Math.round(+$('min').value*100),pad=0.08;
+ const sr=ab.sampleRate,win=Math.round(sr*0.01),n=Math.floor(ab.length/win),chs=[];
+ for(let i=0;i<ab.numberOfChannels;i++)chs.push(ab.getChannelData(i));
+ const loud=new Uint8Array(n);
+ for(let i=0;i<n;i++){let s=0,c=0;const o=i*win;for(const ch of chs){for(let j=0;j<win;j+=4){const v=ch[o+j];s+=v*v;c++}}loud[i]=10*Math.log10(s/c+1e-12)>thr?1:0}
+ const raw=[];let st=-1,q=0;
+ for(let i=0;i<n;i++){if(loud[i]){if(st<0)st=i;q=0}else if(st>=0){q++;if(q>=minF){raw.push([st,i-q+1]);st=-1;q=0}}}
+ if(st>=0)raw.push([st,n-q]);
+ const out=[];
+ for(const [a,b] of raw){const s=Math.max(0,a/100-pad),e=Math.min(ab.duration,b/100+pad);if(e-s<0.15)continue;const l=out[out.length-1];if(l&&s<=l.e)l.e=Math.max(l.e,e);else out.push({s,e})}
+ return out;
+}
+function subtract(a,cuts){
+ const out=[];
+ for(const s of a){let cur=[s];
+  for(const c of cuts){const nx=[];
+   for(const x of cur){if(c[1]<=x.s||c[0]>=x.e)nx.push(x);else{if(c[0]-x.s>0.15)nx.push({s:x.s,e:c[0]});if(x.e-c[1]>0.15)nx.push({s:c[1],e:x.e})}}
+   cur=nx}
+  out.push(...cur)}
+ return out;
+}
+const WEIGHT={app:1,money:3,neg:2,pos:2,arte:1,lugar:1,persona:0,emo:3};
+function pickHook(){
+ const sents=[];let cur=[];
+ for(const w of words){cur.push(w);if(w.end){sents.push(cur);cur=[]}}
+ if(cur.length)sents.push(cur);
+ let best=null,bs=0;
+ sents.forEach((s,i)=>{
+  if(i===0||s.length<4||s.length>14||words.indexOf(s[0])>words.length*0.7)return;
+  const d=s[s.length-1].e-s[0].s;if(d<1.2||d>6)return;
+  let sc=0;for(const w of s){const c=catOf(w);if(c)sc+=WEIGHT[c.k]}
+  if(s[s.length-1].raw.endsWith('?'))sc+=2;
+  if(sc>bs){bs=sc;best=s}
+ });
+ return bs>=3?best:null;
+}
+function buildGroups(){
+ const out=[];let off=0;
+ segs.forEach((sg,si)=>{
+  for(const w of words){if(w.f)continue;if(w.s>=sg.s-0.05&&w.s<sg.e-0.02)out.push({...w,t:off+Math.max(0,w.s-sg.s),te:off+Math.min(w.e,sg.e)-sg.s,si})}
+  off+=sg.e-sg.s;
+ });
+ groups=[];let g=null;
+ for(const w of out){
+  const prev=g&&g.ws[g.ws.length-1];
+  if(!g||g.ws.length>=3||prev.end||w.si!==prev.si||w.t-prev.te>0.35){g={ws:[],s:w.t,e:0};groups.push(g)}
+  g.ws.push(w);
+ }
+ groups.forEach((g,i)=>{const l=g.ws[g.ws.length-1];g.e=Math.min(l.te+0.3,i+1<groups.length?groups[i+1].s:1e9)});
+ zev=[];
+ for(const g of groups){if(g.ws.some(w=>{const c=catOf(w);return c&&['money','neg','pos','emo','app'].includes(c.k)})&&(!zev.length||g.s-zev[zev.length-1]>=4))zev.push(g.s)}
+}
+$('go').onclick=async()=>{
+ if(!file||busy)return;ui(true);$('done').classList.add('hide');
+ try{
+  say('Leyendo el audio…');
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  const ab=await ac.decodeAudioData(await file.arrayBuffer());ac.close();
+  let base=energySegs(ab);
+  const oc=new OfflineAudioContext(1,Math.ceil(ab.duration*16000),16000);
+  const bs=oc.createBufferSource();bs.buffer=ab;bs.connect(oc.destination);bs.start();
+  const a16=(await oc.startRendering()).getChannelData(0);
+  const m=await getASR();say('Transcribiendo… (puede tardar un par de minutos)');
+  const opt={return_timestamps:'word',chunk_length_s:30,stride_length_s:5,task:'transcribe'};
+  if($('lang').value!=='auto')opt.language=$('lang').value;
+  const r=await m(a16,opt);
+  words=(r.chunks||[]).map(c=>{
+   const raw=c.text.trim(),s=c.timestamp[0],e=c.timestamp[1]??s+0.3;
+   return{s,e,raw,d:raw.replace(/[.,;:!?¡¿"“”()\[\]…]/g,''),end:/[.!?…]$/.test(raw),n:norm(raw)};
+  }).filter(w=>w.d);
+  if(!words.length)throw new Error('No se entendió ninguna palabra. Revisa el idioma elegido.');
+  words.forEach(w=>{w.f=FILL.has(w.n)});
+  base=subtract(base,words.filter(w=>w.f).map(w=>[w.s,w.e]));
+  ent={LOC:new Set(),PER:new Set(),ORG:new Set()};
+  if($('cner').checked){
+   try{
+    say('Buscando lugares y nombres…');const nm=await getNER();
+    for(let i=0;i<words.length;i+=120){
+     const res=await nm(words.slice(i,i+120).map(w=>w.d).join(' '));const es=[];
+     for(const x of res){const t=(x.entity||'').slice(2);if(!ent[t])continue;
+      if(x.word.startsWith('##')&&es.length)es[es.length-1].w+=x.word.slice(2);else es.push({t,w:x.word})}
+     es.forEach(x=>ent[x.t].add(norm(x.w)));
+    }
+   }catch(e){say('No pude cargar el reconocimiento de nombres; sigo con el diccionario.')}
+  }
+  segs=base;hookTxt=null;
+  if($('chook').checked){
+   const h=pickHook();
+   if(h){segs=[{s:Math.max(0,h[0].s-0.05),e:h[h.length-1].e+0.1},...base];
+    hookTxt=h.slice(0,6).map(w=>({d:w.d,n:w.n,t:0}))}
+  }
+  if(!segs.length)throw new Error('No quedó nada tras los cortes. Baja la sensibilidad.');
+  buildGroups();
+  showContext();
+  say('Original '+fmt(dur)+' → final '+fmt(total())+' · '+segs.length+' tramos · '+groups.length+' subtítulos.');
+ }catch(err){say('Error: '+(err&&err.message||err))}
+ ui(false);
+};
+function showContext(){
+ const cnt={},freq={};
+ for(const w of words){const c=catOf(w);if(c)cnt[c.k]=(cnt[c.k]||0)+1;if(w.n.length>4&&!STOP.has(w.n)&&!w.f)freq[w.n]=(freq[w.n]||0)+1}
+ const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>words.find(w=>w.n===x[0]).d.toLowerCase());
+ const el=$('ctx');el.textContent='';
+ const p=document.createElement('p');p.className='note';
+ p.textContent='Palabras más repetidas: '+(top.join(', ')||'—')+'. Gancho: '+(hookTxt?'«'+hookTxt.map(w=>w.d).join(' ')+'…»':'no se encontró una frase lo bastante fuerte')+'.';
+ el.appendChild(p);
+ CATS.filter(c=>cnt[c.k]).forEach(c=>{const s=document.createElement('span');s.className='chip';s.style.background=c.c;s.textContent=c.n+' · '+cnt[c.k];el.appendChild(s)});
+ $('ctxCard').classList.remove('hide');
+}
+
+/* ---------- Dibujo ---------- */
+function zoomAt(t,i){
+ if(!$('czoom').checked)return 1;
+ let z=(i%2)?1.06:1,ev=-1;
+ for(const e of zev){if(e<=t)ev=e;else break}
+ if(ev>=0){const p=t-ev;let k=0;if(p<0.25)k=p/0.25;else if(p<1.5)k=1;else if(p<1.75)k=1-(p-1.5)/0.25;z+=0.06*k}
+ return z;
+}
+function drawWords(arr,y,fs,t,pop){
+ ctx.font='900 '+fs+'px "Arial Black",Impact,system-ui,sans-serif';
+ ctx.textBaseline='middle';ctx.textAlign='center';ctx.lineJoin='round';
+ const gap=fs*0.3;let wd=arr.map(w=>ctx.measureText(w.d.toUpperCase()).width);
+ let tw=wd.reduce((a,b)=>a+b,0)+gap*(arr.length-1);
+ if(tw>W*0.9){const k=W*0.9/tw;fs=Math.floor(fs*k);ctx.font='900 '+fs+'px "Arial Black",Impact,system-ui,sans-serif';wd=wd.map(x=>x*k);tw*=k}
+ let x=(W-tw)/2;
+ arr.forEach((w,i)=>{
+  const c=catOf(w),cx=x+wd[i]/2,last=i===arr.length-1;
+  const sc=pop&&last?1+0.12*Math.min(1,(t-w.t)/0.08):1;
+  ctx.save();ctx.translate(cx,y);ctx.scale(sc,sc);
+  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=fs*0.12;ctx.shadowOffsetY=fs*0.04;
+  if(c&&c.box){ctx.fillStyle=c.c;ctx.fillRect(-wd[i]/2-fs*0.15,-fs*0.62,wd[i]+fs*0.3,fs*1.24);ctx.shadowColor='transparent';ctx.fillStyle='#fff'}
+  else{ctx.lineWidth=fs*0.16;ctx.strokeStyle='#000';ctx.strokeText(w.d.toUpperCase(),0,0);ctx.shadowColor='transparent';ctx.fillStyle=c?c.c:'#fff'}
+  ctx.fillText(w.d.toUpperCase(),0,0);ctx.restore();
+  x+=wd[i]+gap;
+ });
+}
+function draw(t,i){
+ const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;
+ const sc=Math.max(W/vw,H/vh)*zoomAt(t,i),dw=vw*sc,dh=vh*sc;
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ ctx.drawImage(video,(W-dw)/2,(H-dh)*0.42,dw,dh);
+ if($('cwarm').checked){ctx.globalCompositeOperation='overlay';ctx.fillStyle='rgba(255,150,60,0.10)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}
+ if(hookTxt&&t<1.6){
+  const a=hookTxt.slice(0,Math.ceil(hookTxt.length/2)),b=hookTxt.slice(a.length),fs=Math.round(W*0.08);
+  drawWords(a,H*0.17,fs,t,false);if(b.length)drawWords(b,H*0.17+fs*1.25,fs,t,false);
+ }
+ if($('csub').checked){
+  let g=null;for(const x of groups){if(t>=x.s&&t<x.e){g=x;break}if(x.s>t)break}
+  if(g){const vis=g.ws.filter(w=>w.t<=t);if(vis.length)drawWords(vis,H*0.71,Math.round(W*0.085),t,true)}
+ }
+}
+
+/* ---------- Reproducción / exportación ---------- */
+const seekTo=t=>new Promise(res=>{
+ if(Math.abs(video.currentTime-t)<0.03){res();return}
+ const done=()=>{video.removeEventListener('seeked',done);res()};
+ video.addEventListener('seeked',done);video.currentTime=t;setTimeout(done,1500);
+});
+async function run(record){
+ if(busy||!segs.length)return;abort=false;ui(true);$('done').classList.add('hide');setSize();
+ let rec,chunks=[];
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!actx){actx=new AC();gain=actx.createGain();spk=actx.createGain();dest=actx.createMediaStreamDestination();gain.connect(dest);gain.connect(spk);spk.connect(actx.destination)}
+  if(srcFor!==video){actx.createMediaElementSource(video).connect(gain);srcFor=video}
+  await actx.resume();spk.gain.value=record?0:1;
+  try{video.muted=true;await video.play();video.pause();video.muted=false}catch(e){}
+  let mime='';
+  if(record){
+   if(typeof MediaRecorder==='undefined')throw new Error('Este navegador no puede grabar vídeo');
+   const cs=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>cs.addTrack(t));
+   mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+   rec=new MediaRecorder(cs,mime?{mimeType:mime,videoBitsPerSecond:12e6}:{videoBitsPerSecond:12e6});
+   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start(1000);
+  }
+  const tot=total();let outT=0,lastMsg=0;
+  for(let i=0;i<segs.length&&!abort;i++){
+   const sg=segs[i];await seekTo(sg.s);gain.gain.value=0;await video.play();
+   await new Promise(res=>{
+    const tick=()=>{
+     const ct=video.currentTime;
+     if(abort||ct>=sg.e||video.ended){res();return}
+     gain.gain.value=Math.max(0,Math.min(1,(ct-sg.s)/0.04,(sg.e-ct)/0.04));
+     draw(outT+(ct-sg.s),i);
+     const now=performance.now();if(now-lastMsg>500){lastMsg=now;say((record?'Exportando… ':'Vista previa… ')+fmt(outT+ct-sg.s)+' / '+fmt(tot))}
+     requestAnimationFrame(tick);
+    };tick();
+   });
+   video.pause();outT+=sg.e-sg.s;
+  }
+  gain.gain.value=0;
+  if(record){
+   rec.stop();await new Promise(r=>rec.onstop=r);
+   if(abort)say('Exportación detenida.');
+   else{
+    const type=rec.mimeType||mime||'video/webm';blob=new Blob(chunks,{type});
+    fname=($('c916').checked?'reel_final_TENDENCIA_9x16.':'reel_final_TENDENCIA.')+(type.includes('mp4')?'mp4':'webm');
+    $('res').src=URL.createObjectURL(blob);$('done').classList.remove('hide');
+    say('Listo: '+fname+' ('+(blob.size/1048576).toFixed(1)+' MB).');
+   }
+  }else say(abort?'Vista previa detenida.':'Fin de la vista previa.');
+ }catch(err){say('Error: '+(err&&err.message||err));if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}}
+ ui(false);
+}
+$('prev').onclick=()=>run(false);$('exp').onclick=()=>run(true);$('stop').onclick=()=>{abort=true};
+
+/* ---------- Archivos de salida ---------- */
+function dl(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000)}
+const ts=t=>{const ms=Math.round(t*1000),f=(n,l)=>String(n).padStart(l,'0');return f(Math.floor(ms/3600000),2)+':'+f(Math.floor(ms/60000)%60,2)+':'+f(Math.floor(ms/1000)%60,2)+','+f(ms%1000,3)};
+$('save').onclick=()=>blob&&dl(blob,fname);
+$('saveSrt').onclick=()=>dl(new Blob([groups.map((g,i)=>(i+1)+'\n'+ts(g.s)+' --> '+ts(g.e)+'\n'+g.ws.map(w=>w.d).join(' ')+'\n').join('\n')],{type:'text/plain'}),'captions.srt');
+$('saveTxt').onclick=()=>{
+ let t='';groups.forEach(g=>{t+=g.ws.map(w=>w.d).join(' ')+' ';if(g.ws[g.ws.length-1].end)t+='\n'});
+ dl(new Blob([t.trim()+'\n'],{type:'text/plain'}),'guion_cortado.txt');
+};
+</script>
+</body>
+</html>
